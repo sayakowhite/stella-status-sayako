@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>结城理 (Stella) · 骰娘存活状态看板</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: rgba(20, 28, 52, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 80% 85%, rgba(139, 92, 246, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .title-group h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .title-group p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+    .btn {
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { background: rgba(56, 189, 248, 0.25); }
+    .banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      backdrop-filter: blur(12px);
+    }
+    .banner-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 14px var(--green); }
+    .dot.degraded { background: var(--yellow); box-shadow: 0 0 14px var(--yellow); }
+    .dot.error { background: var(--red); box-shadow: 0 0 14px var(--red); }
+    .dot.loading { background: var(--blue); box-shadow: 0 0 14px var(--blue); }
+    .banner-title { font-size: 1.2rem; font-weight: 700; }
+    .banner-sub { color: var(--muted); font-size: 0.88rem; margin-top: 3px; }
+    .banner-meta {
+      text-align: right;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .card-name { font-weight: 600; font-size: 0.96rem; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .badge.fail { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .card-detail {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    .history-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      backdrop-filter: blur(12px);
+    }
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+    .history-head span:last-child { color: var(--muted); font-size: 0.82rem; }
+    .bars {
+      display: flex;
+      gap: 4px;
+      height: 34px;
+      align-items: stretch;
+    }
+    .bar {
+      flex: 1;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.18);
+      transition: transform 0.12s ease;
+    }
+    .bar:hover { transform: scaleY(1.12); }
+    .bar.ok { background: var(--green); }
+    .bar.degraded { background: var(--yellow); }
+    .bar.error { background: var(--red); }
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 22px;
+      line-height: 1.6;
+    }
+    .notice {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+      line-height: 1.6;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="title-group">
+        <h1 id="botTitle">结城理 (Stella) · 存活状态看板</h1>
+        <p id="botSub">自动每 60 秒刷新 · 实时心跳监测</p>
+      </div>
+      <button class="btn" id="refreshBtn" onclick="loadStatus()">立即刷新</button>
+    </div>
+
+    <div class="notice" id="configNotice"></div>
+
+    <div class="banner">
+      <div class="banner-left">
+        <div class="dot loading" id="mainDot"></div>
+        <div>
+          <div class="banner-title" id="mainStatus">正在获取最新心跳...</div>
+          <div class="banner-sub" id="mainDetail">请稍候</div>
+        </div>
+      </div>
+      <div class="banner-meta">
+        <div>最后心跳：<strong id="lastTime">--</strong></div>
+        <div id="agoText">--</div>
+      </div>
+    </div>
+
+    <div class="grid" id="componentsGrid"></div>
+
+    <div class="history-card">
+      <div class="history-head">
+        <span>最近心跳记录（每格约 5 分钟）</span>
+        <span id="uptimeRate">在线率：--</span>
+      </div>
+      <div class="bars" id="historyBars"></div>
+    </div>
+
+    <div class="footer">
+      <div>由 Stella 心跳监控脚本驱动 · 数据实时同步自 GitHub Gist</div>
+      <div id="hostInfo"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ★ 部署时把下面引号里的内容改成你的 GitHub Gist ID（也可以通过网址 ?gist=xxx 传入）
+    // =========================================================================
+    const DEFAULT_GIST_ID = "2a76717bc09b1b067abeba2df662e898";
+
+    function getGistId() {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get("gist") || DEFAULT_GIST_ID || "").trim();
+    }
+
+    function formatAgo(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      if (sec < 60) return `${sec} 秒前`;
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min} 分钟前`;
+      const hr = Math.floor(min / 60);
+      const remMin = min % 60;
+      if (hr < 24) return `${hr} 小时 ${remMin} 分钟前`;
+      const day = Math.floor(hr / 24);
+      return `${day} 天 ${hr % 24} 小时前`;
+    }
+
+    function setMainState(cls, title, detail) {
+      document.getElementById("mainDot").className = `dot ${cls}`;
+      document.getElementById("mainStatus").textContent = title;
+      document.getElementById("mainDetail").textContent = detail;
+    }
+
+    function renderComponents(components, isTimedOut) {
+      const grid = document.getElementById("componentsGrid");
+      grid.innerHTML = "";
+      const keys = ["qq", "stella", "sidecar"];
+      keys.forEach((k) => {
+        const c = components && components[k];
+        if (!c) return;
+        const ok = !isTimedOut && c.ok;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-head">
+            <span class="card-name">${c.name}</span>
+            <span class="badge ${ok ? "ok" : "fail"}">${isTimedOut ? "失联" : (ok ? "在线" : "异常")}</span>
+          </div>
+          <div class="card-detail">${isTimedOut ? "心跳已超时，无法确认工作机状态" : c.detail}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderHistory(history) {
+      const barsEl = document.getElementById("historyBars");
+      barsEl.innerHTML = "";
+      const list = Array.isArray(history) ? history : [];
+      const pad = Math.max(0, 48 - list.length);
+      for (let i = 0; i < pad; i++) {
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.title = "暂无数据";
+        barsEl.appendChild(bar);
+      }
+      let okCount = 0;
+      list.forEach((item) => {
+        if (item.s === "ok" || item.s === "degraded") okCount++;
+        const bar = document.createElement("div");
+        bar.className = `bar ${item.s || ""}`;
+        const t = item.t ? new Date(item.t).toLocaleString("zh-CN") : "";
+        const label = item.s === "ok" ? "正常" : (item.s === "degraded" ? "部分异常" : "离线/故障");
+        bar.title = `${t} · ${label}`;
+        barsEl.appendChild(bar);
+      });
+      const rate = list.length ? ((okCount / list.length) * 100).toFixed(1) + "%" : "--";
+      document.getElementById("uptimeRate").textContent = `近期在线率：${rate}`;
+    }
+
+    async function loadStatus() {
+      const gistId = getGistId();
+      const notice = document.getElementById("configNotice");
+      if (!gistId || gistId.includes("请替换")) {
+        notice.style.display = "block";
+        notice.innerHTML = "尚未配置 Gist ID。请编辑本页 <code>index.html</code> 中的 <code>DEFAULT_GIST_ID</code>，或在网址末尾加上 <code>?gist=你的GistID</code>。";
+        setMainState("degraded", "等待配置 Gist ID", "按照《使用与部署指南.md》填好即可生效");
+        return;
+      }
+      notice.style.display = "none";
+
+      try {
+        const resp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}?_=${Date.now()}`, {
+          headers: { "Accept": "application/vnd.github+json" }
+        });
+        if (!resp.ok) throw new Error(`GitHub API 返回 ${resp.status}`);
+        const gist = await resp.json();
+        const file = gist.files && (gist.files["stella-status.json"] || Object.values(gist.files)[0]);
+        if (!file || !file.content) throw new Error("Gist 中未找到 stella-status.json");
+
+        const data = JSON.parse(file.content);
+        document.getElementById("botTitle").textContent = `${data.botName || "Stella"} · 存活状态看板`;
+        if (data.qq) {
+          document.getElementById("botSub").textContent = `骰娘 QQ：${data.qq} · 每 60 秒自动刷新`;
+        }
+
+        const lastDate = new Date(data.lastHeartbeat);
+        const diffMs = Date.now() - lastDate.getTime();
+        const timeoutMin = Number(data.timeoutMinutes) || 15;
+        const isTimedOut = diffMs > timeoutMin * 60 * 1000;
+
+        document.getElementById("lastTime").textContent = data.lastReadable || lastDate.toLocaleString("zh-CN");
+        document.getElementById("agoText").textContent = formatAgo(diffMs);
+
+        if (isTimedOut) {
+          setMainState("error", "已失联（心跳超时）", `已超过 ${timeoutMin} 分钟未收到工作机心跳，可能断网、关机或计划任务停止`);
+        } else if (data.overall === "ok") {
+          setMainState("ok", "在线 · 全链路正常", data.overallText || "一切正常，随时可以跑团");
+        } else if (data.overall === "degraded") {
+          setMainState("degraded", "部分异常", data.overallText || "骰子在线，但外挂组件离线");
+        } else {
+          setMainState("error", "组件故障", data.overallText || "检测到核心组件离线");
+        }
+
+        renderComponents(data.components, isTimedOut);
+        renderHistory(data.history);
+
+        if (typeof data.hostUptimeHrs === "number" && data.hostUptimeHrs > 0) {
+          document.getElementById("hostInfo").textContent = `工作机已连续运行 ${data.hostUptimeHrs} 小时`;
+        }
+      } catch (err) {
+        setMainState("error", "获取状态失败", err.message);
+      }
+    }
+
+    loadStatus();
+    setInterval(loadStatus, 60000);
+  </script>
+</body>
+</html>
